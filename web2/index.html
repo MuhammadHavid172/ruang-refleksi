@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>things i learned the hard way</title>
+  <meta name="description" content="sebuah ruang refleksi yang dibuat perlahan. untuk memahami rasa kecewa, tanpa menyalahkan siapa pun.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'serif': ['Cormorant Garamond', 'Georgia', 'serif'],
+            'sans': ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            'surface': '#faf9f7',
+            'surface-dark': '#f5f4f2',
+            'text-primary': '#2a2a2a',
+            'text-secondary': '#5a5a5a',
+            'text-muted': '#8a8a8a',
+            'accent': '#4a5568',
+            'accent-hover': '#2d3748',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #faf9f7;
+      color: #2a2a2a;
+      overflow-x: hidden;
+    }
+    
+    .font-serif {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+    
+    /* Page transitions */
+    .page {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      display: none;
+    }
+    
+    .page.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .page.fade-out {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    
+    /* Scale options */
+    .scale-option {
+      width: 56px;
+      height: 56px;
+      border: 1px solid #d1d5db;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: transparent;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem;
+      color: #5a5a5a;
+    }
+    
+    .scale-option:hover {
+      border-color: #4a5568;
+      color: #2a2a2a;
+      transform: scale(1.05);
+    }
+    
+    .scale-option.selected {
+      background-color: #2a2a2a;
+      border-color: #2a2a2a;
+      color: #faf9f7;
+      transform: scale(1.1);
+    }
+    
+    /* Button styles */
+    .btn-primary {
+      background-color: #2a2a2a;
+      color: #faf9f7;
+      padding: 16px 48px;
+      border: none;
+      font-size: 0.875rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .btn-primary:hover {
+      background-color: #4a5568;
+      transform: translateY(-2px);
+    }
+    
+    .btn-primary:disabled {
+      background-color: #d1d5db;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    /* Music toggle */
+    .music-toggle {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #2a2a2a;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      z-index: 100;
+    }
+    
+    .music-toggle:hover {
+      background: #4a5568;
+      transform: scale(1.1);
+    }
+    
+    .music-toggle svg {
+      width: 20px;
+      height: 20px;
+      fill: #faf9f7;
+    }
+    
+    /* Progress bar */
+    .progress-bar {
+      height: 2px;
+      background: #e5e5e5;
+      width: 100%;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: #2a2a2a;
+      transition: width 0.5s ease;
+    }
+    
+    /* Fade animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .animate-fade-in {
+      animation: fadeInUp 1s ease forwards;
+    }
+    
+    .animate-fade-in-delay-1 {
+      animation: fadeInUp 1s ease 0.3s forwards;
+      opacity: 0;
+    }
+    
+    .animate-fade-in-delay-2 {
+      animation: fadeInUp 1s ease 0.6s forwards;
+      opacity: 0;
+    }
+    
+    .animate-fade-in-delay-3 {
+      animation: fadeInUp 1s ease 0.9s forwards;
+      opacity: 0;
+    }
+    
+    /* Question transition */
+    .question-container {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    
+    .question-container.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    /* Result paragraphs */
+    .result-text {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    
+    .result-text.visible {
+      animation: fadeInUp 0.8s ease forwards;
+    }
+    
+    .result-text.visible:nth-child(2) {
+      animation-delay: 0.3s;
+    }
+    
+    .result-text.visible:nth-child(3) {
+      animation-delay: 0.6s;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  
+  <!-- Progress Bar (hidden on home) -->
+  <div class="progress-bar" id="progressBar" style="display: none;">
+    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+  </div>
+  
+  <!-- Music Toggle -->
+  <button class="music-toggle" id="musicToggle" title="toggle musik">
+    <svg id="musicIcon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+    </svg>
+  </button>
+  
+  <!-- Audio Element -->
+  <audio id="bgMusic" loop>
+    <source src="03.mp3" type="audio/mpeg">
+  </audio>
+  
+  <!-- Page 1: Home -->
+  <div id="homePage" class="page active min-h-screen flex-col items-center justify-center px-6">
+    <div class="text-center max-w-2xl mx-auto">
+      <h1 class="font-serif text-4xl md:text-6xl lg:text-7xl font-light tracking-wide text-text-primary mb-12 animate-fade-in lowercase">
+        things i learned the hard way
+      </h1>
+      
+      <div class="w-16 h-px bg-text-muted mx-auto mb-12 animate-fade-in-delay-1"></div>
+      
+      <p class="text-text-secondary text-lg md:text-xl font-light leading-relaxed mb-16 animate-fade-in-delay-1 lowercase">
+        sebuah ruang refleksi yang dibuat perlahan.<br>
+        untuk memahami rasa kecewa, tanpa menyalahkan siapa pun.
+      </p>
+      
+      <button onclick="startReflection()" class="btn-primary lowercase animate-fade-in-delay-2">
+        mulai refleksi
+      </button>
+    </div>
+  </div>
+  
+  <!-- Page 2: Questions -->
+  <div id="questionPage" class="page min-h-screen flex-col items-center justify-center px-6">
+    <div class="text-center max-w-xl mx-auto">
+      <!-- Fixed header -->
+      <p class="font-serif text-sm text-text-muted tracking-widest mb-16 lowercase">
+        things i learned the hard way
+      </p>
+      
+      <!-- Question container -->
+      <div id="questionContainer" class="question-container">
+        <p id="questionText" class="font-serif text-2xl md:text-3xl lg:text-4xl font-light text-text-primary mb-12 leading-relaxed lowercase">
+        </p>
+        
+        <!-- Scale options -->
+        <div class="flex justify-center gap-4 md:gap-6 mb-8">
+          <button class="scale-option" data-value="1" onclick="selectScale(1)">1</button>
+          <button class="scale-option" data-value="2" onclick="selectScale(2)">2</button>
+          <button class="scale-option" data-value="3" onclick="selectScale(3)">3</button>
+          <button class="scale-option" data-value="4" onclick="selectScale(4)">4</button>
+          <button class="scale-option" data-value="5" onclick="selectScale(5)">5</button>
+        </div>
+        
+        <!-- Scale labels -->
+        <div class="flex justify-between text-xs text-text-muted mb-16 max-w-xs mx-auto lowercase">
+          <span>sangat rendah</span>
+          <span>sangat tinggi</span>
+        </div>
+        
+        <!-- Next button -->
+        <button id="nextBtn" onclick="nextQuestion()" class="btn-primary lowercase" disabled>
+          lanjut
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Page 3: Results -->
+  <div id="resultPage" class="page min-h-screen flex-col items-center justify-center px-6 py-16">
+    <div class="text-center max-w-2xl mx-auto">
+      <!-- Fixed header -->
+      <p class="font-serif text-sm text-text-muted tracking-widest mb-16 lowercase">
+        things i learned the hard way
+      </p>
+      
+      <div class="w-12 h-px bg-text-muted mx-auto mb-12"></div>
+      
+      <!-- Conclusion -->
+      <div id="conclusionText" class="result-text mb-12">
+        <p class="font-serif text-xl md:text-2xl font-light text-text-primary leading-relaxed lowercase whitespace-pre-line">
+        </p>
+      </div>
+      
+      <div class="w-8 h-px bg-text-muted mx-auto mb-12 result-text"></div>
+      
+      <!-- Suggestion -->
+      <div id="suggestionText" class="result-text mb-16">
+        <p class="text-text-secondary text-base md:text-lg font-light leading-relaxed lowercase whitespace-pre-line">
+        </p>
+      </div>
+      
+      <!-- Restart button -->
+      <button onclick="restart()" class="btn-primary lowercase result-text">
+        mulai ulang
+      </button>
+    </div>
+  </div>
+  
+  <script>
+    // Questions data
+    const questions = [
+      "seberapa besar harapan yang kamu bangun terhadap hal ini sejak awal?",
+      "seberapa banyak waktu, energi, atau perhatian yang kamu berikan untuk proses ini?",
+      "seberapa besar bagian dari hasil yang sebenarnya berada di luar kendalimu?",
+      "seberapa jujur kamu pada diri sendiri tentang apa yang kamu rasakan selama menjalaninya?",
+      "seberapa sering kamu menahan perasaan demi terlihat baik-baik saja?",
+      "seberapa besar kamu menggantungkan kebahagiaanmu pada hasil dari hal ini?",
+      "seberapa jauh kamu tetap bertahan, meski tanda-tanda ketidaksesuaian mulai terasa?",
+      "seberapa siap kamu menerima kemungkinan bahwa hasilnya tidak sesuai dengan yang kamu harapkan?",
+      "seberapa besar rasa kecewa yang masih kamu rasakan saat memikirkannya sekarang?",
+      "seberapa mampu kamu memberi ruang pada diri sendiri untuk beristirahat dari perasaan itu?"
+    ];
+    
+    // Conclusions based on score
+    const conclusions = {
+      high: `dari refleksi ini, terlihat bahwa rasa kecewa tidak muncul karena kamu terlalu berharap,
+melainkan karena kamu benar-benar peduli.
+
+kamu memberi waktu, tenaga, dan perasaan dengan tulus,
+lalu mendapati bahwa tidak semua hal bisa berjalan sejauh yang kamu bayangkan.
+
+di titik ini, kecewa bukan tanda kelemahan—
+ia hanya bukti bahwa kamu pernah berani berharap dengan sepenuh hati.`,
+      
+      medium: `apa yang kamu rasakan berada di ruang antara harapan dan kenyataan.
+tidak sepenuhnya ringan, tapi juga tidak harus dipikul sendirian.
+
+ada usaha yang sudah kamu berikan,
+ada hal-hal yang sudah kamu coba pahami,
+dan ada bagian yang perlahan kamu lepaskan.
+
+mungkin ini bukan akhir dari sebuah cerita,
+melainkan jeda yang memberi kesempatan untuk melihat semuanya dengan lebih jernih.`,
+      
+      low: `dari hasil ini, terlihat bahwa perasaan yang muncul masih berada di tahap pengenalan.
+belum menjadi luka, tapi sudah cukup terasa untuk disadari.
+
+ini bukan tentang menyepelekan apa yang kamu rasakan,
+melainkan tentang memberi ruang agar perasaan itu tidak tumbuh tanpa kamu pahami.
+
+mengenali diri lebih awal adalah bentuk perhatian,
+bahkan sebelum segalanya menjadi berat.`
+    };
+    
+    // Suggestions based on score
+    const suggestions = {
+      high: `beri dirimu izin untuk merasa tanpa harus segera "baik-baik saja."
+tidak ada yang salah dengan merasakan kehilangan dari sesuatu yang pernah berarti.
+
+pelan-pelan saja.
+kamu tidak harus menemukan jawaban hari ini.
+yang penting, kamu sudah mau berhenti sejenak dan mendengarkan dirimu sendiri.`,
+      
+      medium: `kamu sedang dalam perjalanan yang tidak perlu dipercepat.
+ada hal-hal yang butuh waktu untuk dipahami,
+dan ada perasaan yang butuh ruang untuk dirasakan sepenuhnya.
+
+teruslah jujur pada dirimu.
+tidak harus sempurna, cukup hadir untuk dirimu sendiri.`,
+      
+      low: `menyadari sesuatu sebelum ia menjadi berat adalah bentuk keberanian tersendiri.
+kamu tidak perlu menunggu sampai semuanya terasa menyakitkan untuk mulai memahaminya.
+
+teruslah mendengarkan dirimu.
+setiap perasaan kecil yang kamu sadari hari ini
+adalah langkah untuk mengenal dirimu lebih dalam.`
+    };
+    
+    // State
+    let currentQuestion = 0;
+    let answers = [];
+    let isMusicPlaying = false;
+    
+    // DOM elements
+    const homePage = document.getElementById('homePage');
+    const questionPage = document.getElementById('questionPage');
+    const resultPage = document.getElementById('resultPage');
+    const questionText = document.getElementById('questionText');
+    const questionContainer = document.getElementById('questionContainer');
+    const nextBtn = document.getElementById('nextBtn');
+    const progressBar = document.getElementById('progressBar');
+    const progressFill = document.getElementById('progressFill');
+    const conclusionText = document.getElementById('conclusionText').querySelector('p');
+    const suggestionText = document.getElementById('suggestionText').querySelector('p');
+    const bgMusic = document.getElementById('bgMusic');
+    const musicToggle = document.getElementById('musicToggle');
+    const musicIcon = document.getElementById('musicIcon');
+    
+    // Set initial volume
+    bgMusic.volume = 1.0;
+    
+    // Music toggle
+    musicToggle.addEventListener('click', () => {
+      if (isMusicPlaying) {
+        bgMusic.pause();
+        musicIcon.innerHTML = '<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>';
+      } else {
+        bgMusic.play().catch(() => {});
+        musicIcon.innerHTML = '<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/><line x1="4" y1="4" x2="20" y2="20" stroke="#faf9f7" stroke-width="2"/>';
+      }
+      isMusicPlaying = !isMusicPlaying;
+    });
+    
+    // Start reflection
+    function startReflection() {
+      switchPage(homePage, questionPage);
+      progressBar.style.display = 'block';
+      loadQuestion();
+    }
+    
+    // Load question
+    function loadQuestion() {
+      questionContainer.classList.remove('visible');
+      
+      setTimeout(() => {
+        questionText.textContent = questions[currentQuestion];
+        
+        // Reset scale selection
+        document.querySelectorAll('.scale-option').forEach(opt => {
+          opt.classList.remove('selected');
+        });
+        nextBtn.disabled = true;
+        
+        // Update progress
+        const progress = ((currentQuestion + 1) / questions.length) * 100;
+        progressFill.style.width = progress + '%';
+        
+        // Update button text for last question
+        if (currentQuestion === questions.length - 1) {
+          nextBtn.textContent = 'lihat hasil';
+        } else {
+          nextBtn.textContent = 'lanjut';
+        }
+        
+        questionContainer.classList.add('visible');
+      }, 300);
+    }
+    
+    // Select scale value
+    function selectScale(value) {
+      document.querySelectorAll('.scale-option').forEach(opt => {
+        opt.classList.remove('selected');
+      });
+      document.querySelector(`[data-value="${value}"]`).classList.add('selected');
+      answers[currentQuestion] = value;
+      nextBtn.disabled = false;
+    }
+    
+    // Next question
+    function nextQuestion() {
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+    
+    // Calculate and show results
+    function showResults() {
+      const totalScore = answers.reduce((sum, val) => sum + val, 0);
+      
+      let category;
+      if (totalScore >= 38) {
+        category = 'high';
+      } else if (totalScore >= 26) {
+        category = 'medium';
+      } else {
+        category = 'low';
+      }
+      
+      conclusionText.textContent = conclusions[category];
+      suggestionText.textContent = suggestions[category];
+      
+      progressBar.style.display = 'none';
+      switchPage(questionPage, resultPage);
+      
+      // Animate result elements
+      setTimeout(() => {
+        document.querySelectorAll('.result-text').forEach((el, i) => {
+          setTimeout(() => {
+            el.classList.add('visible');
+          }, i * 400);
+        });
+      }, 300);
+    }
+    
+    // Restart
+    function restart() {
+      currentQuestion = 0;
+      answers = [];
+      
+      document.querySelectorAll('.result-text').forEach(el => {
+        el.classList.remove('visible');
+      });
+      
+      switchPage(resultPage, homePage);
+    }
+    
+    // Switch page with transition
+    function switchPage(fromPage, toPage) {
+      fromPage.classList.add('fade-out');
+      
+      setTimeout(() => {
+        fromPage.classList.remove('active', 'fade-out');
+        toPage.classList.add('active');
+      }, 400);
+    }
+  </script>
+</body>
+</html>
